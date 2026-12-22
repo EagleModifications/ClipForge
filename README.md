@@ -89,3 +89,16 @@ The current "Start capture preview" and "Save test clip" buttons are UI demonstr
 ## Privacy
 
 The prototype does not upload clips. The update checker contacts the configured update endpoint only.
+
+
+## UI alignment update
+
+The desktop shell now follows Clippy's visual system: compact charcoal navigation,
+flat panels, purple primary actions, matching typography scale, focus states and
+reduced-motion behavior. ClipForge's own pages, settings model and updater remain
+intact; Clippy's capture backend was not copied because it is a separate Rust
+application/backend with different commands and data models.
+
+**Important:** the current ClipForge Home capture controls and sample clip creation
+are still UI/demo behavior. This UI refresh does not add a native replay-buffer,
+global-hotkey, audio-capture or background-daemon implementation.
