@@ -22,7 +22,7 @@
         "center": true,
         "resizable": true,
         "fullscreen": false,
-        "decorations": true
+        "decorations": false
       }
     ],
     "security": {
@@ -31,8 +31,8 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
-    "createUpdaterArtifacts": true,
+    "targets": ["nsis"],
+    "createUpdaterArtifacts": "v1Compatible",
     "publisher": "EagleModifications",
     "icon": [
       "icons/icon.ico",

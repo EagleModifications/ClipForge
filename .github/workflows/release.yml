@@ -27,18 +27,60 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build and publish GitHub Release
-        uses: tauri-apps/tauri-action@v1
+      - name: Build signed NSIS installer and updater archive
+        shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+            throw "Missing TAURI_SIGNING_PRIVATE_KEY GitHub Actions secret."
+          }
+          $tag = $env:GITHUB_REF_NAME
+          $version = $tag -replace '^v', ''
+          $config = Get-Content "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
+          if ($config.version -ne $version) {
+            throw "Git tag $tag does not match tauri.conf.json version $($config.version)."
+          }
+          npm run tauri build -- --bundles nsis
+          if ($LASTEXITCODE -ne 0) { throw "Tauri build failed." }
+
+          $nsisDir = "src-tauri/target/release/bundle/nsis"
+          $installer = Get-ChildItem $nsisDir -Filter "*-setup.exe" | Select-Object -First 1
+          $updaterZip = Get-ChildItem $nsisDir -Filter "*.nsis.zip" | Select-Object -First 1
+          if (-not $installer) { throw "NSIS setup executable was not generated." }
+          if (-not $updaterZip) { throw "NSIS updater ZIP was not generated. Check createUpdaterArtifacts and signing secrets." }
+          $signaturePath = "$($updaterZip.FullName).sig"
+          if (-not (Test-Path $signaturePath)) { throw "Updater signature missing: $signaturePath" }
+
+          New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
+          Copy-Item $installer.FullName "release-assets/ClipForge-Setup.exe"
+          $zipName = "clipforge-win64-v$version.zip"
+          Copy-Item $updaterZip.FullName "release-assets/$zipName"
+          $signature = (Get-Content $signaturePath -Raw).Trim()
+          $manifest = @{
+            version = $version
+            notes = "ClipForge $version"
+            pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = @{
+              "windows-x86_64" = @{
+                url = "https://github.com/EagleModifications/ClipForge/releases/download/$tag/$zipName"
+                signature = $signature
+              }
+            }
+          }
+          $manifest | ConvertTo-Json -Depth 8 | Set-Content "release-assets/latest.json" -Encoding utf8
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: ClipForge ${{ github.ref_name }}
-          releaseBody: "ClipForge desktop release. See the assets below to install this version."
-          releaseDraft: false
+          tag_name: ${{ github.ref_name }}
+          name: ClipForge ${{ github.ref_name }}
+          body: "ClipForge desktop release. Download ClipForge-Setup.exe to install, or use the updater ZIP for in-app updates."
+          draft: false
           prerelease: false
-          uploadUpdaterJson: true
-          updaterJsonPreferNsis: true
-          args: --bundles nsis,msi
+          files: |
+            release-assets/ClipForge-Setup.exe
+            release-assets/clipforge-win64-v*.zip
+            release-assets/latest.json
+          fail_on_unmatched_files: true

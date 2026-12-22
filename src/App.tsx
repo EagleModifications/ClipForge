@@ -38,6 +38,7 @@ function App() {
   const [updateError, setUpdateError] = useState("");
   const [showUpdate, setShowUpdate] = useState(false);
   const [toast, setToast] = useState("");
+  const [showSetup, setShowSetup] = useState(() => localStorage.getItem("clipforge-setup-complete") !== "true");
 
   useEffect(() => localStorage.setItem("clipforge-settings", JSON.stringify(settings)), [settings]);
   useEffect(() => localStorage.setItem("clipforge-clips", JSON.stringify(clips)), [clips]);
@@ -151,7 +152,7 @@ function App() {
         <header className="topbar">
           <div className="breadcrumb"><span>CLIPFORGE</span><span className="crumb-slash">/</span><strong>{page.toUpperCase()}</strong></div>
           <div className="top-actions">
-            <div className="version-pill"><span/> v0.1.1 · Preview</div>
+            <div className="version-pill"><span/> v0.1.1</div>
             <button className="icon-button" title="Check for updates" onClick={() => void checkForUpdates(false)}><RefreshCw size={16} className={updateState === "checking" ? "spin" : ""}/></button>
             <button className="icon-button" title="Notifications" onClick={() => notify("You're all caught up.")}><Bell size={16}/></button>
           </div>
@@ -167,6 +168,7 @@ function App() {
       </main>
       </div>
 
+      {showSetup && <SetupWizard settings={settings} updateSetting={updateSetting} onComplete={() => { localStorage.setItem("clipforge-setup-complete", "true"); setShowSetup(false); notify("ClipForge is ready to go."); }} />}
       {showUpdate && <div className="modal-backdrop"><div className="update-modal">
         <button className="modal-close" onClick={() => setShowUpdate(false)}><X size={17}/></button>
         <div className="update-icon"><ArrowDownToLine size={22}/></div>
@@ -180,6 +182,31 @@ function App() {
       {toast && <div className="toast"><Check size={16}/>{toast}</div>}
     </div>
   );
+}
+
+
+function SetupWizard({ settings, updateSetting, onComplete }: {
+  settings: AppSettings;
+  updateSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
+  onComplete: () => void;
+}) {
+  const [step, setStep] = useState(0);
+  const steps = ["Welcome", "Quality", "Storage", "Audio", "Shortcut"];
+  const next = () => step === steps.length - 1 ? onComplete() : setStep(value => value + 1);
+  const back = () => setStep(value => Math.max(0, value - 1));
+
+  return <div className="setup-backdrop">
+    <section className="setup-window" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <div className="setup-topline"><div className="setup-brand"><span className="setup-logo"><Clapperboard size={18}/></span><span>clipforge<span className="brand-period">.</span></span></div><span className="setup-step-label">QUICK SETUP · {step + 1} OF {steps.length}</span></div>
+      <div className="setup-progress">{steps.map((item, index) => <span key={item} className={index <= step ? "complete" : ""}/>)}</div>
+      {step === 0 && <div className="setup-content"><div className="setup-illustration"><div className="setup-orbit orbit-a"/><div className="setup-orbit orbit-b"/><div className="setup-icon"><Clapperboard size={36}/></div><span className="setup-chip">LOCAL · PRIVATE · READY</span></div><div className="setup-kicker">WELCOME TO CLIPFORGE</div><h1 id="setup-title">Keep the moments<br/><span>worth remembering.</span></h1><p>Let's get your capture preferences set up. You can change everything later in Settings.</p></div>}
+      {step === 1 && <div className="setup-content"><div className="setup-kicker">01 / CAPTURE QUALITY</div><h1 id="setup-title">Choose your<br/><span>recording quality.</span></h1><p>Start with a quality preset. You can fine-tune resolution and frame rate later.</p><div className="setup-options quality-options">{["720p","1080p","1440p","2160p","Native"].map((quality, index) => <button key={quality} className={`setup-option ${settings.quality === quality ? "selected" : ""}`} onClick={() => updateSetting("quality", quality)}><span className="option-radio"/><strong>{quality}</strong><small>{["Performance", "Balanced", "High detail", "4K Ultra", "Display resolution"][index]}</small></button>)}</div><div className="setup-field"><label>Frame rate</label><div className="setup-choice-row">{[30,60,90,120].map(fps => <button key={fps} className={settings.frameRate === fps ? "selected" : ""} onClick={() => updateSetting("frameRate", fps)}>{fps} FPS</button>)}</div></div></div>}
+      {step === 2 && <div className="setup-content"><div className="setup-kicker">02 / CLIP STORAGE</div><h1 id="setup-title">Your clips stay<br/><span>on your PC.</span></h1><p>Choose where ClipForge should save your gameplay clips. Nothing is uploaded to the cloud.</p><div className="setup-storage-card"><div className="setup-storage-icon"><HardDrive size={20}/></div><div className="setup-storage-copy"><strong>Clip save location</strong><span>Local folder on this computer</span></div><span className="setup-local-pill"><span/> LOCAL</span></div><input className="setup-path-input" value={settings.savePath} onChange={event => updateSetting("savePath", event.target.value)} aria-label="Clip save location"/><div className="setup-hint"><ShieldCheck size={15}/> You can change this location at any time in Settings.</div></div>}
+      {step === 3 && <div className="setup-content"><div className="setup-kicker">03 / AUDIO SOURCES</div><h1 id="setup-title">Bring the sound<br/><span>with the moment.</span></h1><p>Choose which audio sources you want included in your clips.</p><div className="setup-audio-options"><button className={`setup-audio-option ${settings.gameAudio ? "selected" : ""}`} onClick={() => updateSetting("gameAudio", !settings.gameAudio)}><span className="setup-audio-icon"><Volume2 size={19}/></span><span><strong>Game audio</strong><small>Capture sound from your game.</small></span><span className="setup-check"><Check size={14}/></span></button><button className={`setup-audio-option ${settings.microphone ? "selected" : ""}`} onClick={() => updateSetting("microphone", !settings.microphone)}><span className="setup-audio-icon"><AudioLines size={19}/></span><span><strong>Microphone</strong><small>Include your microphone input.</small></span><span className="setup-check"><Check size={14}/></span></button></div><div className="setup-hint"><CircleHelp size={15}/> Audio device selection will be available with native capture integration.</div></div>}
+      {step === 4 && <div className="setup-content"><div className="setup-kicker">04 / SAVE CLIP SHORTCUT</div><h1 id="setup-title">Save a moment<br/><span>in one keypress.</span></h1><p>Choose the shortcut you want to use to save your replay buffer.</p><div className="setup-hotkey"><Command size={19}/><input value={settings.hotkey} onChange={event => updateSetting("hotkey", event.target.value.toUpperCase())} aria-label="Save replay hotkey"/><span>HOTKEY</span></div><div className="setup-hint"><Zap size={15}/> The shortcut is saved as a preference. Global hotkey support requires the native capture integration.</div></div>}
+      <div className="setup-footer"><button className="setup-skip" onClick={onComplete}>Skip setup</button><div className="setup-footer-actions">{step > 0 && <button className="button secondary" onClick={back}>Back</button>}<button className="button primary" onClick={next}>{step === steps.length - 1 ? "Finish setup" : step === 0 ? "Get started" : "Continue"}<span>→</span></button></div></div>
+    </section>
+  </div>;
 }
 
 function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: React.ReactNode }) {
