@@ -151,7 +151,7 @@ function App() {
         <header className="topbar">
           <div className="breadcrumb"><span>CLIPFORGE</span><span className="crumb-slash">/</span><strong>{page.toUpperCase()}</strong></div>
           <div className="top-actions">
-            <div className="version-pill"><span/> v0.1.2 · Preview</div>
+            <div className="version-pill"><span/> v0.1.1 · Preview</div>
             <button className="icon-button" title="Check for updates" onClick={() => void checkForUpdates(false)}><RefreshCw size={16} className={updateState === "checking" ? "spin" : ""}/></button>
             <button className="icon-button" title="Notifications" onClick={() => notify("You're all caught up.")}><Bell size={16}/></button>
           </div>
@@ -272,7 +272,7 @@ function SettingsPage({ settings, updateSetting, onCheck, updateState, updateErr
         <div className="toggle-row"><div className="toggle-icon"><Zap size={16}/></div><div className="toggle-copy"><strong>Launch on startup</strong><span>Open ClipForge when Windows starts.</span></div><Toggle checked={settings.startWithWindows} onChange={v => updateSetting("startWithWindows", v)}/></div>
       </div>
       <div className="settings-card"><div className="card-title"><RefreshCw size={17}/><div><h3>Updates</h3><p>Keep ClipForge up to date automatically.</p></div></div>
-        <div className="update-row"><div><strong>ClipForge v0.1.2</strong><span>{updateState === "checking" ? "Checking for updates…" : updateState === "error" ? updateError || "Update check failed" : updateState === "up-to-date" ? "You are running the latest version" : "Automatic update checks enabled"}</span></div><button className="button secondary small" onClick={onCheck}><RefreshCw size={14}/> Check now</button></div>
+        <div className="update-row"><div><strong>ClipForge v0.1.1</strong><span>{updateState === "checking" ? "Checking for updates…" : updateState === "error" ? updateError || "Update check failed" : updateState === "up-to-date" ? "You are running the latest version" : "Automatic update checks enabled"}</span></div><button className="button secondary small" onClick={onCheck}><RefreshCw size={14}/> Check now</button></div>
       </div>
     </div><aside className="settings-aside"><div className="info-card"><div className="info-icon"><ShieldCheck size={18}/></div><h3>Your privacy matters</h3><p>ClipForge is designed around local-first recording. Your videos and settings remain on your computer.</p><div className="privacy-list"><span><Check size={14}/> Local clip storage</span><span><Check size={14}/> No account required</span><span><Check size={14}/> No automatic uploads</span></div></div></aside></div>
   </>;
