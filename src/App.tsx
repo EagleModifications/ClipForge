@@ -4,10 +4,11 @@ import {
   Clapperboard, Clock3, Command, Cpu, FolderOpen, Gamepad2, HardDrive,
   LayoutDashboard, Library, Monitor, MoreHorizontal, Play, Plus, RefreshCw,
   Settings as SettingsIcon, ShieldCheck, SlidersHorizontal, Sparkles, Video,
-  Volume2, X, Zap
+  Volume2, X, Zap, Minus, Square
 } from "lucide-react";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { defaultSettings, initialClips } from "./data";
 import type { AppSettings, Clip, Page } from "./types";
 
@@ -66,7 +67,7 @@ function App() {
     } catch (error) {
       setUpdateState("error");
       setUpdateError(String(error));
-      if (!silent) notify("Couldn't check for updates. Check your connection or updater configuration.");
+      if (!silent) notify(`Update check failed: ${String(error)}`);
     }
   }
 
@@ -108,6 +109,15 @@ function App() {
 
   return (
     <div className="app-shell">
+      <div className="custom-titlebar" data-tauri-drag-region onDoubleClick={() => void getCurrentWindow().toggleMaximize()}>
+        <div className="titlebar-brand" data-tauri-drag-region><div className="titlebar-mark"><Clapperboard size={13}/></div><span data-tauri-drag-region>ClipForge</span></div>
+        <div className="titlebar-controls">
+          <button className="titlebar-control" aria-label="Minimize" onClick={() => void getCurrentWindow().minimize()}><Minus size={14}/></button>
+          <button className="titlebar-control" aria-label="Maximize" onClick={() => void getCurrentWindow().toggleMaximize()}><Square size={11}/></button>
+          <button className="titlebar-control close" aria-label="Close" onClick={() => void getCurrentWindow().close()}><X size={15}/></button>
+        </div>
+      </div>
+      <div className="app-workspace">
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark"><Clapperboard size={19} /></div>
@@ -141,7 +151,7 @@ function App() {
         <header className="topbar">
           <div className="breadcrumb"><span>CLIPFORGE</span><span className="crumb-slash">/</span><strong>{page.toUpperCase()}</strong></div>
           <div className="top-actions">
-            <div className="version-pill"><span/> v0.1.0 · Preview</div>
+            <div className="version-pill"><span/> v0.1.2 · Preview</div>
             <button className="icon-button" title="Check for updates" onClick={() => void checkForUpdates(false)}><RefreshCw size={16} className={updateState === "checking" ? "spin" : ""}/></button>
             <button className="icon-button" title="Notifications" onClick={() => notify("You're all caught up.")}><Bell size={16}/></button>
           </div>
@@ -151,10 +161,11 @@ function App() {
           {page === "Home" && <HomePage isRecording={isRecording} clips={clips} settings={settings} onRecord={() => { setIsRecording(!isRecording); notify(isRecording ? "Recording paused (demo)." : "Capture preview started (demo)."); }} onSave={saveDemoClip} onNavigate={setPage}/>}
           {page === "Clips" && <ClipsPage clips={clips} onDelete={id => setClips(current => current.filter(c => c.id !== id))} onAdd={saveDemoClip} />}
           {page === "Recording" && <RecordingPage settings={settings} updateSetting={updateSetting} isRecording={isRecording} onRecord={() => setIsRecording(!isRecording)} />}
-          {page === "Settings" && <SettingsPage settings={settings} updateSetting={updateSetting} onCheck={() => void checkForUpdates(false)} updateState={updateState} />}
+          {page === "Settings" && <SettingsPage settings={settings} updateSetting={updateSetting} onCheck={() => void checkForUpdates(false)} updateState={updateState} updateError={updateError} />}
         </div>
         <footer className="statusbar"><div><span className="status-led"/>{isRecording ? "CAPTURE PREVIEW ACTIVE" : "READY"}<span className="status-separator"/>LOCAL MODE</div><div><ShieldCheck size={13}/> Your clips stay on this device</div></footer>
       </main>
+      </div>
 
       {showUpdate && <div className="modal-backdrop"><div className="update-modal">
         <button className="modal-close" onClick={() => setShowUpdate(false)}><X size={17}/></button>
@@ -245,7 +256,7 @@ function RecordingPage({ settings, updateSetting, isRecording, onRecord }: { set
     </div><aside className="settings-aside"><div className="info-card"><div className="info-icon"><Zap size={18}/></div><h3>Built for your hardware</h3><p>Hardware-accelerated encoding will be available when the native capture engine is connected.</p><div className="info-line"><Cpu size={14}/> GPU encoder <span>Coming soon</span></div></div></aside></div>
   </>;
 }
-function SettingsPage({ settings, updateSetting, onCheck, updateState }: { settings: AppSettings; updateSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void; onCheck: () => void; updateState: UpdateState }) {
+function SettingsPage({ settings, updateSetting, onCheck, updateState, updateError }: { settings: AppSettings; updateSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void; onCheck: () => void; updateState: UpdateState; updateError: string }) {
   return <>
     <PageHeading eyebrow="MAKE IT YOURS" title="Settings" description="Manage your storage, shortcuts and application preferences."/>
     <div className="settings-layout"><div className="settings-main">
@@ -261,7 +272,7 @@ function SettingsPage({ settings, updateSetting, onCheck, updateState }: { setti
         <div className="toggle-row"><div className="toggle-icon"><Zap size={16}/></div><div className="toggle-copy"><strong>Launch on startup</strong><span>Open ClipForge when Windows starts.</span></div><Toggle checked={settings.startWithWindows} onChange={v => updateSetting("startWithWindows", v)}/></div>
       </div>
       <div className="settings-card"><div className="card-title"><RefreshCw size={17}/><div><h3>Updates</h3><p>Keep ClipForge up to date automatically.</p></div></div>
-        <div className="update-row"><div><strong>ClipForge v0.1.0</strong><span>{updateState === "checking" ? "Checking for updates…" : updateState === "error" ? "Update check failed" : "Automatic update checks enabled"}</span></div><button className="button secondary small" onClick={onCheck}><RefreshCw size={14}/> Check now</button></div>
+        <div className="update-row"><div><strong>ClipForge v0.1.2</strong><span>{updateState === "checking" ? "Checking for updates…" : updateState === "error" ? updateError || "Update check failed" : updateState === "up-to-date" ? "You are running the latest version" : "Automatic update checks enabled"}</span></div><button className="button secondary small" onClick={onCheck}><RefreshCw size={14}/> Check now</button></div>
       </div>
     </div><aside className="settings-aside"><div className="info-card"><div className="info-icon"><ShieldCheck size={18}/></div><h3>Your privacy matters</h3><p>ClipForge is designed around local-first recording. Your videos and settings remain on your computer.</p><div className="privacy-list"><span><Check size={14}/> Local clip storage</span><span><Check size={14}/> No account required</span><span><Check size={14}/> No automatic uploads</span></div></div></aside></div>
   </>;

@@ -4,3 +4,11 @@ src-tauri/target
 src-tauri/gen
 .env
 *.key
+
+# ZIP archives
+*.zip
+
+# Build output
+src-tauri/target/
+node_modules/
+dist/
